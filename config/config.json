@@ -1,0 +1,32 @@
+{
+    "column_need": [
+        "T-1日期",
+        "组织机构编码",
+        "组织机构名称",
+        "组织机构类型",
+        "省区名称",
+        "中心名称",
+        "分公司名称",
+        "进线量",
+        "等效业务量"
+    ],
+    "type_name": [
+        "中心",
+        "省区",
+        "分公司"
+    ],
+    "analysis_params": {
+        "ratio_unit": 10000,
+        "top_n": 100
+    },
+    "output_path": {
+        "data_path": "./data",
+        "result_path": "./result_output"
+    },
+    "log_config": {
+        "log_file": "./logs/app.log",
+        "level": "INFO",
+        "max_bytes":  1048576,
+        "backup_count": 10
+    }
+}
