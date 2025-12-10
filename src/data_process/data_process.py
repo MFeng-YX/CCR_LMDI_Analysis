@@ -16,14 +16,15 @@ class DataProcess():
     config: Config = Config.from_json()
     logger = logging.getLogger(f"CCR_LMDI.{__name__}")
     
-    def __init__(self, type_: str = "all"):
+    def __init__(self, number: int, type_: str = "all"):
         """初始化 DataProcess 实例
         Args:
             type_ (str): 需要分析的数据类别
         """
         
         self.column_need = self.config.column_need
-        self.data_path = self.config.output_path["data_path"]
+        self.data_path: Path | None = None
+        self.number = number
         self.type_ = type_
         self.date_: list[date] = list()
     
@@ -47,7 +48,7 @@ class DataProcess():
         # 从项目默认的数据文件夹获取文件路径
         if dir_path.is_dir():
             data_list: list[Path] = list()
-            for path in dir_path.rglob("*CCR.csv"):
+            for path in dir_path.rglob("*CCR*.csv"):
                 data_list.append(path)
             
             self.logger.info(f"{dir_path.absolute()}中的待分析文件路径已提取完毕.")
@@ -71,10 +72,18 @@ class DataProcess():
         """
         
         data_df = pd.read_csv(path)
-        try:
-            data_df = data_df.loc[:, self.column_need]
-        except ValueError:
-            raise ValueError("配置文件的'column_need'包含数据不存在的列, 请核实！")
+        
+        if self.number == 1:
+            try:
+                data_df = data_df.loc[:, self.column_need]
+            except ValueError:
+                raise ValueError("配置文件的'column_need'包含数据不存在的列, 请核实！")
+        elif self.number == 2:
+            column_need = ["T-1日期", "责任单位", "工单小类"]
+            try:
+                data_df = data_df.loc[:, column_need]
+            except ValueError:
+                raise ValueError("需求的'column_need'包含数据不存在的列, 请核实代码！")
         
         # 检验当前读取的文件数据是否已经读取，防止读取重复文件
         data_df['T-1日期'] = pd.to_datetime(data_df["T-1日期"], format='mixed')
@@ -96,12 +105,13 @@ class DataProcess():
             lmdidata: LmdiData = LmdiData(
                 type_ = self.type_,
                 date_ = date_,
+                # 进线明细表格没有列的名称为'组织机构类型', 请注意
                 data = data_df[data_df['组织机构类型'] == self.type_]
             )
             
         self.logger.info(f"{date_}数据读取筛选成功, 存入LmdiData类.")        
         return lmdidata
-    
+            
     
     def run(self, data_list: list[Path] | None = None) -> list[LmdiData]:
         """该类的主运行方法, 处理文件列表并返回标准化的LMDI数据
@@ -117,6 +127,16 @@ class DataProcess():
         self.logger.info("数据处理流程-开始")
         self.logger.info("=" * 50)
         
+        if self.number == 1:
+            self.logger.info("当前执行的是 '进行汇总'数据 流程")
+            self.data_path = self.config.output_path["data_path"]
+        elif self.number == 2:
+            self.logger.info("当前执行的是 '进行明细'数据 流程")
+            self.data_path = self.config.output_path["detail_path"]
+        else:
+            self.logger.error("传入DataProcess类的number参数非0或1, 请检查代码")
+            raise
+            
         # 检验是否有前置Excel文件转换流程, 如果没有则自提取文件路径
         if data_list is None:
             data_list = self.get_datapath_list()

@@ -367,7 +367,7 @@ class LmdiAnalysisAddition():
                 "total_contribution": "sum",
                 "weighted_value_current": "sum"
             })
-            overview["residual_check"] = (overview["delta_ccr_total"] - overview["total_contribution"]) * 1e+8
+            overview["residual_check"] = overview["delta_ccr_total"] - overview["total_contribution"]
             
             overview.to_excel(writer, sheet_name="大盘ccr概览", index=False)
             

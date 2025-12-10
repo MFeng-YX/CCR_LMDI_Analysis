@@ -8,6 +8,7 @@ LMDI Result Visualizer —— 原生适配 lmdi_analysis_addition.py 的输出�
 # 这些 import 可能会间接影响 matplotlib 的 rcParams，所以先导入
 import re
 import pandas as pd
+import logging
 from pathlib import Path
 from typing import Optional
 import warnings
@@ -69,6 +70,8 @@ class LMDIResultVisualizer:
         dpi (int, optional): 输出图表的分辨率。默认为 500。
         save_format (str, optional): 保存图像的格式，支持 'png' 或 'svg'。默认为 'svg'。
     """
+    
+    logger = logging.getLogger(f"CCR_LMDI.{__name__}")
 
     def __init__(
         self,
@@ -109,7 +112,7 @@ class LMDIResultVisualizer:
         self.dpi = dpi
         self.save_format = save_format
 
-        print("✅ LMDIResultVisualizer 初始化成功（原生字段模式）")
+        self.logger.info("✅ LMDIResultVisualizer 初始化成功（原生字段模式）")
 
     def _save_figure(self, fig: plt.Figure, filename: str, output_dir: str = 'charts') -> None:
         """
@@ -123,7 +126,7 @@ class LMDIResultVisualizer:
         Path(output_dir).mkdir(parents=True, exist_ok=True)
         filepath = Path(output_dir) / f"{filename}.{self.save_format}"
         fig.savefig(filepath, dpi=self.dpi, bbox_inches='tight', facecolor='white')
-        print(f"📊 图表已保存: {filepath.absolute()}")
+        self.logger.info(f"📊 图表已保存: {filepath.absolute()}")
 
     def plot_total_rate_trend(self, output_dir: str = 'charts') -> plt.Figure:
         """
@@ -198,7 +201,7 @@ class LMDIResultVisualizer:
         if generate_all:
             # 生成所有日期的瀑布图
             dates_to_process = sorted(self.results['date_current'].unique())
-            print(f"📅 开始生成 {len(dates_to_process)} 个日期的瀑布图...")
+            self.logger.info(f"📅 开始生成 {len(dates_to_process)} 个日期的瀑布图...")
         else:
             # 单个日期模式：保持原有逻辑
             if selected_date is None:
@@ -213,7 +216,7 @@ class LMDIResultVisualizer:
             
             if day_data.empty:
                 if generate_all:
-                    warnings.warn(f"⚠️  跳过 {date}：无数据")
+                    self.logger.warning(f"⚠️  跳过 {date}：无数据")
                     continue
                 else:
                     raise ValueError(f"无 {selected_date} 的数据")
@@ -268,7 +271,7 @@ class LMDIResultVisualizer:
         
         # 根据模式返回结果
         if generate_all:
-            print(f"✅ 已生成 {len(generated_figs)} 张瀑布图至 {output_dir}/")
+            self.logger.info(f"✅ 已生成 {len(generated_figs)} 张瀑布图至 {output_dir}/")
             return None
         else:
             return generated_figs[0] if generated_figs else None
@@ -464,7 +467,7 @@ class LMDIResultVisualizer:
         # 保存图形
         filepath = output_dir / f"{safe_filename}.{self.save_format}"
         plt.savefig(filepath, bbox_inches='tight', dpi=self.dpi)
-        print(f"✅ 贡献度热力图已保存至: {filepath.absolute()}")
+        self.logger.info(f"✅ 贡献度热力图已保存至: {filepath.absolute()}")
 
         plt.close(fig)  # 释放内存
         return fig
@@ -517,7 +520,7 @@ class LMDIResultVisualizer:
         Args:
             output_dir (str, optional): 输出目录。默认为 'charts_dashboard'。
         """
-        print("🚀 开始生成 LMDI 可视化仪表盘...")
+        self.logger.info("🚀 开始生成 LMDI 可视化仪表盘...")
         self.plot_total_rate_trend(output_dir)
         self.plot_waterfall(output_dir=output_dir)
         self.plot_top_centers_trend(output_dir=output_dir)
@@ -525,4 +528,4 @@ class LMDIResultVisualizer:
         self.plot_effect_decomposition(output_dir)
         self.plot_contribution_heatmap(output_dir=output_dir)
         self.plot_pareto_analysis(output_dir)
-        print(f"✅ 所有图表已保存至目录: {output_dir}/")
+        self.logger.info(f"✅ 所有图表已保存至目录: {output_dir}/")

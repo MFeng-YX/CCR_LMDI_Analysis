@@ -20,11 +20,12 @@ class ExcelToCsv():
     config: Config = Config.from_json()
     logger = logging.getLogger(f"CCR_LMDI.{__name__}")
     
-    def __init__(self, path: str):
+    def __init__(self, path: str, number: int):
         """初始化 ExcelToCsv 类"""
         
         self.inout_path: str = path
-        self.output_path: str | Path = self.config.output_path['data_path']
+        self.output_path: any = None
+        self.number = number
         
     
     def path_exists(self, path: str) -> Path:
@@ -42,9 +43,12 @@ class ExcelToCsv():
         except (ValueError, TypeError) as e:
             raise e("文件输入和输出的路径不符合规范, 请重新输入")
         
+        dir_path.mkdir(parents=True, exist_ok=True)
+        
         if dir_path.is_dir():
             return dir_path
         else:
+            dir_path.unlink(missing_ok=True)
             raise ValueError("输入的路径不是包含数据的文件夹路径, 请重新输入")
         
     
@@ -76,7 +80,10 @@ class ExcelToCsv():
         """
         
         day = df_single['T-1日期'].iloc[0].strftime("%m-%d")
-        file_path = self.output_path / f"{day}-CCR.csv"
+        if self.number == 1:
+            file_path = self.output_path / f"进线汇总-CCR-{day}.csv"
+        elif self.number == 2:
+            file_path = self.output_path / f"进线明细-CCR-{day}.csv"
         
         df_single.to_csv(str(file_path.resolve()))
         
@@ -94,7 +101,11 @@ class ExcelToCsv():
         """
         
         file_list: list[Path] = list()
-        pattern = "CCR*.xlsx"
+        if self.number == 1:
+            pattern = "CCR*进线汇总*.xlsx"
+        elif self.number == 2:
+            pattern = "CCR*进线明细*.xlsx"
+            
         for file_path in path.rglob(pattern):
             file_list.append(file_path)
         
@@ -112,6 +123,16 @@ class ExcelToCsv():
         self.logger.info("="*50)
         self.logger.info("Excel文件转换-开始")
         self.logger.info("="*50)
+        
+        if self.number == 1:
+            self.logger.info("当前执行的是 '进行汇总'数据 流程")
+            self.output_path = self.config.output_path["data_path"]
+        elif self.number == 2:
+            self.logger.info("当前执行的是 '进行明细'数据 流程")
+            self.output_path = self.config.output_path["detail_path"]
+        else:
+            self.logger.error("传入ExcelToCsv类的number参数非0或1, 请检查代码")
+            raise
         
         dir_path = self.path_exists(self.inout_path)
         self.output_path = self.path_exists(self.output_path)
